@@ -1,0 +1,29 @@
+[project]
+name = "voxt-lite"
+version = "0.1.0"
+description = "A light Windows take on Voxt: tap a key, speak, and the text appears where your cursor is."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "faster-whisper>=1.1",
+  "av>=11,<17",  # av 19 rejects an argument faster-whisper 1.2 passes when decoding files
+  "sounddevice>=0.5",
+  "numpy>=1.26",
+  "openai>=1.50",
+  "pynput>=1.7.7",
+  "pyperclip>=1.9",
+  "pystray>=0.19",
+  "pillow>=10",
+]
+
+[project.optional-dependencies]
+# CUDA 12 runtime libraries for faster-whisper on an NVIDIA GPU.
+cuda = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9,<10"]
+
+[project.scripts]
+voxt-lite = "voxt_lite.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
