@@ -102,6 +102,7 @@ class App:
             threading.Thread(target=self._process, args=(None,), daemon=True).start()
             return
         self.recorder.start()
+        log.info("recording: %s%s", mode, " (with selection)" if self.selection else "")
         self.state = "recording"
         self._cue("start")
         label = LABELS[mode] + (" · with selection" if self.selection else "")
@@ -157,6 +158,7 @@ class App:
             self.state = "idle"
 
     def _insert(self, text: str) -> None:
+        log.info("inserting %d characters", len(text))
         if textio.foreground_window() != self.target_hwnd:
             textio.focus_window(self.target_hwnd)
         textio.insert_text(text, restore=self.cfg["general"]["restore_clipboard"])

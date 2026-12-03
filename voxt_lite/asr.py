@@ -7,6 +7,7 @@ import importlib.util
 import logging
 import os
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -64,6 +65,7 @@ class LocalWhisper:
         if compute == "auto":
             compute = "float16" if want == "cuda" else "int8"
         log.info("loading whisper %s on %s (%s)", self.cfg["model"], want, compute)
+        t0 = time.time()
         try:
             self._model = WhisperModel(self.cfg["model"], device=want, compute_type=compute)
             self._device = want
@@ -74,6 +76,7 @@ class LocalWhisper:
                 self._device = "cpu"
             else:
                 raise
+        log.info("speech model ready on %s in %.1fs", self._device, time.time() - t0)
 
     def warm_up(self) -> None:
         with self._lock:
