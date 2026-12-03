@@ -75,3 +75,28 @@ def cue(kind: str) -> None:
             pass
 
     threading.Thread(target=play, daemon=True).start()
+
+
+def prepare(audio: np.ndarray) -> tuple[np.ndarray, float]:
+    """Trim the start cue, level a quiet laptop mic, and measure how much of it is voice.
+
+    Returns the audio and the seconds of 30 ms frames clearly louder than the background.
+    """
+    audio = audio[int(0.15 * RATE):]  # the start beep is picked up by the mic
+    audio = audio - float(np.mean(audio)) if len(audio) else audio
+    frame = int(0.03 * RATE)
+    n = len(audio) // frame
+    if n == 0:
+        return audio, 0.0
+    rms = np.sqrt(np.mean(audio[: n * frame].reshape(n, frame) ** 2, axis=1))
+    floor = max(float(np.percentile(rms, 20)), 1e-4)
+    voiced = rms > max(floor * 2.5, 0.003)
+    peak = float(np.max(np.abs(audio)))
+    if 0 < peak < 0.5:
+        audio = audio * min(0.5 / peak, 10.0)
+    return audio.astype(np.float32), float(voiced.sum()) * 0.03
+
+
+def save_wav(audio: np.ndarray, path) -> None:
+    with open(path, "wb") as f:
+        f.write(to_wav_bytes(audio))

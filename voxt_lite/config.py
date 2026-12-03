@@ -31,7 +31,7 @@ backend = "local"
 model = "large-v3-turbo"
 device = "auto"          # auto, cuda, cpu
 compute_type = "auto"    # auto = float16 on GPU, int8 on CPU
-language = ""            # "" detects the language; or "en", "zh", "ja", ...
+language = ""            # "" detects the language each time; set "en", "zh", "ja", ... if you speak one (more accurate)
 unload_after_minutes = 10
 
 api_base_url = "https://api.openai.com/v1"
@@ -60,6 +60,8 @@ terms = []
 sounds = true
 save_history = true
 restore_clipboard = true
+# Keep the most recent recording as last-recording.wav next to this file, to check what the mic heard.
+keep_last_recording = true
 """
 
 _DEFAULTS = tomllib.loads(DEFAULT_TOML)

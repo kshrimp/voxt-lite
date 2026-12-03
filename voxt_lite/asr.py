@@ -32,6 +32,16 @@ def _add_cuda_dll_dirs() -> None:
                     os.add_dll_directory(str(bin_dir))
 
 
+_STOCK = {
+    "thank you", "thank you very much", "thanks for watching", "thank you for watching", "thanks",
+    "you", "bye", "bye bye", "okay", "so", "subtitles by the amara.org community", "please subscribe",
+}
+
+
+def _is_stock_phrase(text: str) -> bool:
+    return text.lower().strip(" .!?,。！？") in _STOCK
+
+
 def _looks_like_cuda_error(e: Exception) -> bool:
     msg = str(e).lower()
     return any(s in msg for s in ("cuda", "cublas", "cudnn", "dll", "gpu"))
@@ -85,15 +95,32 @@ class LocalWhisper:
         self._schedule_unload()
 
     def _run(self, audio, terms: list[str]) -> str:
-        segments, _info = self._model.transcribe(
+        segments, info = self._model.transcribe(
             audio,
             language=self.cfg["language"] or None,
             beam_size=5,
             vad_filter=True,
+            vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 300},
             initial_prompt=(", ".join(terms) + ".") if terms else None,
             condition_on_previous_text=False,
+            no_speech_threshold=0.5,
         )
-        return "".join(s.text for s in segments).strip()
+        kept = []
+        for s in segments:
+            text = s.text.strip()
+            # Whisper invents text on silence and noise ("Thank you.", "Thanks for watching!").
+            if s.no_speech_prob > 0.5 and s.avg_logprob < -0.7:
+                log.info("dropped likely non-speech segment %r (no_speech %.2f, logprob %.2f)", text, s.no_speech_prob, s.avg_logprob)
+                continue
+            if _is_stock_phrase(text) and s.no_speech_prob > 0.2:
+                log.info("dropped stock phrase %r (no_speech %.2f)", text, s.no_speech_prob)
+                continue
+            if s.compression_ratio > 2.4:
+                log.info("dropped repetitive segment %r", text)
+                continue
+            kept.append(s.text)
+        log.info("language %s (%.2f)", info.language, info.language_probability)
+        return "".join(kept).strip()
 
     def transcribe(self, audio: np.ndarray | str, terms: list[str]) -> str:
         with self._lock:

@@ -124,9 +124,16 @@ class App:
             raw = ""
             if pcm is not None:
                 self.ui.call(self.ui.busy, "Transcribing…")
+                pcm, voiced = audio.prepare(pcm)
+                if self.cfg["general"]["keep_last_recording"]:
+                    audio.save_wav(pcm, config.APP_DIR / "last-recording.wav")
+                if voiced < 0.25:
+                    log.info("no voice in %.1fs of audio (voiced %.2fs)", len(pcm) / audio.RATE, voiced)
+                    self.ui.call(self.ui.flash, "Heard nothing")
+                    return
                 t0 = time.time()
                 raw = self.asr.transcribe(pcm, self.terms)
-                log.info("asr %.2fs for %.1fs audio: %r", time.time() - t0, len(pcm) / audio.RATE, raw)
+                log.info("asr %.2fs for %.1fs audio (%.1fs voiced): %r", time.time() - t0, len(pcm) / audio.RATE, voiced, raw)
                 if not raw:
                     self.ui.call(self.ui.flash, "Heard nothing")
                     return
